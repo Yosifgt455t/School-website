@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدرسة الميمونة - بوابة المتفوقين</title>
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- خط Inter (افتراضي) -->
+    <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* تطبيق خط عربي مناسب */
+        body {
+            font-family: 'Almarai', sans-serif;
+            background-color: #f7f7f7;
+        }
+        .scrollable-content {
+            max-height: calc(100vh - 200px); /* ضبط الارتفاع ليتناسب مع شاشة الهاتف */
+            overflow-y: auto;
+        }
+        .main-container {
+            min-height: 100vh;
+        }
+        /* تصميم زر رئيسي جميل */
+        .btn-primary {
+            background-image: linear-gradient(to right, #4F46E5, #6366F1);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+        }
+        .btn-primary:hover {
+            background-image: linear-gradient(to right, #4338CA, #4F46E5);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="app" class="main-container flex flex-col items-center p-4">
+        <!-- شريط التنقل -->
+        <header class="w-full max-w-4xl bg-white rounded-xl shadow-lg p-4 mb-6 flex justify-between items-center sticky top-4 z-10">
+            <h1 class="text-2xl font-bold text-indigo-600">
+                <i class="fas fa-graduation-cap"></i> مدرسة الميمونة
+            </h1>
+            <div id="auth-status" class="text-sm text-gray-700 flex items-center">
+                <!-- حالة المصادقة ستُعرض هنا -->
+            </div>
+        </header>
+
+        <!-- منطقة المحتوى الرئيسية -->
+        <main class="w-full max-w-4xl bg-white rounded-xl shadow-lg p-6 flex-grow">
+            <div id="loading" class="flex justify-center items-center h-64">
+                <svg class="animate-spin -ml-1 mr-3 h-8 w-8 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span class="text-lg text-indigo-600 mr-2">جاري التحميل...</span>
+            </div>
+
+            <div id="login-screen" class="hidden text-center">
+                <h2 class="text-3xl font-extrabold text-gray-900 mb-6">مرحباً بك في بوابة المدرسة</h2>
+                <p class="text-gray-600 mb-8">الرجاء اختيار دورك للمتابعة:</p>
+
+                <div class="flex flex-col sm:flex-row justify-center gap-6">
+                    <button onclick="selectRole('teacher')" class="flex flex-col items-center p-6 bg-indigo-50 hover:bg-indigo-100 rounded-xl shadow-md hover:shadow-lg transition duration-300 w-full sm:w-64">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-indigo-600 mb-3" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a5 5 0 00-5 5v2a2 2 0 00-2 2v5a2 2 0 002 2h10a2 2 0 002-2v-5a2 2 0 00-2-2V7a5 5 0 00-5-5zm-5 7V7a5 5 0 0110 0v2H5z"></path></svg>
+                        <span class="text-xl font-semibold text-gray-800">معلم</span>
+                    </button>
+                    <button onclick="selectRole('student')" class="flex flex-col items-center p-6 bg-green-50 hover:bg-green-100 rounded-xl shadow-md hover:shadow-lg transition duration-300 w-full sm:w-64">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-green-600 mb-3" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
+                        <span class="text-xl font-semibold text-gray-800">طالب</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="role-setup-screen" class="hidden text-center max-w-md mx-auto">
+                <h2 id="role-setup-title" class="text-2xl font-bold text-gray-900 mb-4">تحديد الدور</h2>
+                <p class="text-gray-600 mb-6">الرجاء إدخال اسمك لإكمال عملية تسجيل الدخول وتحديد دورك.</p>
+                <input type="text" id="user-name-input" placeholder="أدخل اسمك الكريم" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 text-right mb-4">
+                <button id="confirm-role-btn" onclick="confirmRoleAndName()" class="btn-primary w-full text-white py-3 rounded-xl font-semibold">
+                    تأكيد وتسجيل الدخول
+                </button>
+            </div>
+
+            <!-- لوحة تحكم الطالب -->
+            <div id="student-dashboard" class="hidden">
+                <h2 class="text-3xl font-bold text-indigo-700 mb-6 border-b pb-2">لوحة تحكم الطالب</h2>
+                <p class="text-lg text-gray-600 mb-6">مرحباً بك يا <span id="student-name" class="font-bold text-indigo-600"></span>. (معرفك: <span id="student-uid" class="text-xs text-gray-500"></span>)</p>
+
+                <!-- الأخبار -->
+                <section class="mb-8">
+                    <h3 class="text-2xl font-semibold text-gray-800 mb-4 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 ml-2 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 0V6a2 2 0 00-2-2h-3m3 4a4 4 0 00-4-4m-6 4v1h3m-3 0h3m-3 0h3"></path></svg>
+                        آخر الأخبار والإعلانات
+                    </h3>
+                    <div id="student-news-list" class="space-y-4">
+                        <p class="text-gray-500">جاري تحميل الأخبار...</p>
+                    </div>
+                </section>
+
+                <!-- الجداول -->
+                <section class="mb-8">
+                    <h3 class="text-2xl font-semibold text-gray-800 mb-4 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 ml-2 text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h.01M17 11h.01M3 15h.01M21 15h.01M3 20h.01M21 20h.01M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        جداول المدرسة
+                    </h3>
+                    <div id="student-schedules-list" class="space-y-4">
+                        <p class="text-gray-500">جاري تحميل الجداول...</p>
+                    </div>
+                </section>
+
+                <!-- الدرجات -->
+                <section>
+                    <h3 class="text-2xl font-semibold text-gray-800 mb-4 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 ml-2 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        درجاتي
+                    </h3>
+                    <div id="student-grades-list" class="space-y-4">
+                        <p class="text-gray-500">جاري تحميل درجاتك...</p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- لوحة تحكم المعلم -->
+            <div id="teacher-dashboard" class="hidden">
+                <h2 class="text-3xl font-bold text-indigo-700 mb-6 border-b pb-2">لوحة تحكم المعلم</h2>
+                <p class="text-lg text-gray-600 mb-6">أهلاً بك أستاذ <span id="teacher-name" class="font-bold text-indigo-600"></span>. (معرفك: <span id="teacher-uid" class="text-xs text-gray-500"></span>)</p>
+
+                <!-- أقسام النشر -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+                    <!-- نشر خبر جديد -->
+                    <div class="bg-indigo-50 p-5 rounded-xl shadow-inner col-span-1 md:col-span-3">
+                        <h3 class="text-xl font-bold text-indigo-700 mb-4">نشر خبر/إعلان جديد</h3>
+                        <input type="text" id="news-title" placeholder="عنوان الخبر" class="w-full p-2 border rounded-lg mb-3 text-right">
+                        <textarea id="news-content" rows="4" placeholder="محتوى الخبر أو الإعلان" class="w-full p-2 border rounded-lg mb-4 text-right"></textarea>
+                        <button onclick="publishNews()" class="btn-primary text-white py-2 px-4 rounded-xl font-semibold w-full">نشر الخبر</button>
+                    </div>
+
+                    <!-- إضافة جدول جديد -->
+                    <div class="bg-yellow-50 p-5 rounded-xl shadow-inner">
+                        <h3 class="text-xl font-bold text-yellow-700 mb-4">إضافة جدول/ملف</h3>
+                        <input type="text" id="schedule-name" placeholder="اسم الجدول (مثال: جدول حصص الأسبوع)" class="w-full p-2 border rounded-lg mb-3 text-right">
+                        <input type="text" id="schedule-url" placeholder="رابط الملف (للتوضيح فقط، يمكن وضعه نص)" class="w-full p-2 border rounded-lg mb-3 text-right">
+                        <textarea id="schedule-description" rows="2" placeholder="وصف موجز للجدول" class="w-full p-2 border rounded-lg mb-4 text-right"></textarea>
+                        <button onclick="publishSchedule()" class="btn-primary text-white py-2 px-4 rounded-xl font-semibold w-full">إضافة الجدول</button>
+                    </div>
+
+                    <!-- إضافة درجة لطالب -->
+                    <div class="bg-blue-50 p-5 rounded-xl shadow-inner col-span-2">
+                        <h3 class="text-xl font-bold text-blue-700 mb-4">تسجيل درجة لطالب</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input type="text" id="grade-student-id" placeholder="معرّف الطالب (مهم!)" class="w-full p-2 border rounded-lg text-right">
+                            <input type="text" id="grade-subject" placeholder="المادة (مثال: الرياضيات)" class="w-full p-2 border rounded-lg text-right">
+                            <input type="number" id="grade-score" placeholder="الدرجة" class="w-full p-2 border rounded-lg text-right">
+                            <input type="text" id="grade-term" placeholder="الفصل/الامتحان (مثال: الفصل الأول)" class="w-full p-2 border rounded-lg text-right">
+                        </div>
+                        <button onclick="publishGrade()" class="btn-primary text-white py-2 px-4 rounded-xl font-semibold mt-4 w-full">تسجيل الدرجة</button>
+                    </div>
+                </div>
+
+                <!-- عرض آخر البيانات المنشورة (كأمثلة) -->
+                <section class="mt-8 border-t pt-6">
+                    <h3 class="text-2xl font-semibold text-gray-800 mb-4">البيانات الحالية</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="bg-white p-4 rounded-lg shadow-sm border border-indigo-100">
+                            <h4 class="font-semibold text-indigo-600 mb-2">آخر الأخبار المنشورة:</h4>
+                            <div id="teacher-last-news" class="text-sm scrollable-content h-32 space-y-2">لا توجد أخبار بعد.</div>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm border border-yellow-100">
+                            <h4 class="font-semibold text-yellow-600 mb-2">الجداول المنشورة:</h4>
+                            <div id="teacher-last-schedules" class="text-sm scrollable-content h-32 space-y-2">لا توجد جداول بعد.</div>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm border border-blue-100">
+                            <h4 class="font-semibold text-blue-600 mb-2">آخر الدرجات المدخلة:</h4>
+                            <div id="teacher-last-grades" class="text-sm scrollable-content h-32 space-y-2">لا توجد درجات بعد.</div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- رسائل النظام (لتجنب استخدام alert) -->
+            <div id="message-box" class="fixed top-0 right-0 m-4 p-4 rounded-lg shadow-xl text-white hidden" style="z-index: 1000;"></div>
+
+        </main>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        // استيراد وظائف Firebase
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, query, where, addDoc, serverTimestamp, setLogLevel, getDoc, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // الثوابت والمتغيرات العامة (مقدمة من بيئة Canvas)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let app;
+        let db;
+        let auth;
+        let currentUserId = null;
+        let currentUserRole = null;
+        let currentUserName = null;
+
+        // --- وظائف مساعدة لواجهات المستخدم ---
+
+        /** عرض رسالة في صندوق إشعارات مخصص */
+        function showMessage(message, type = 'success') {
+            const box = document.getElementById('message-box');
+            let bgColor = 'bg-green-500';
+            if (type === 'error') bgColor = 'bg-red-500';
+            if (type === 'info') bgColor = 'bg-blue-500';
+
+            box.className = `fixed top-0 right-0 m-4 p-4 rounded-lg shadow-xl text-white ${bgColor}`;
+            box.textContent = message;
+            box.classList.remove('hidden');
+
+            setTimeout(() => {
+                box.classList.add('hidden');
+            }, 5000);
+        }
+
+        /** إخفاء جميع لوحات التحكم وعرض شاشة معينة */
+        function showScreen(screenId) {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('role-setup-screen').classList.add('hidden');
+            document.getElementById('student-dashboard').classList.add('hidden');
+            document.getElementById('teacher-dashboard').classList.add('hidden');
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        // --- تهيئة Firebase والمصادقة ---
+
+        if (firebaseConfig) {
+            try {
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                setLogLevel('debug'); // لتصحيح أخطاء Firestore في وحدة التحكم
+            } catch (e) {
+                console.error("Firebase initialization failed:", e);
+                showMessage("فشل تهيئة Firebase. تحقق من الإعدادات.", 'error');
+            }
+        } else {
+            document.getElementById('loading').innerHTML = '<p class="text-red-600">خطأ: إعدادات Firebase غير متوفرة.</p>';
+        }
+
+        /** تسجيل دخول المستخدم باستخدام الرمز المخصص أو كمستخدم مجهول */
+        async function authenticateUser() {
+            if (!auth) return;
+
+            try {
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                    console.log("Signed in with custom token.");
+                } else {
+                    await signInAnonymously(auth);
+                    console.log("Signed in anonymously.");
+                }
+            } catch (error) {
+                console.error("Authentication failed:", error);
+                showMessage(`فشل المصادقة: ${error.message}`, 'error');
+            }
+        }
+
+        /** المستمع لتغييرات حالة المصادقة */
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUserId = user.uid;
+                document.getElementById('auth-status').innerHTML = `<span class="text-indigo-600 font-medium">متصل</span> - <button onclick="handleSignOut()" class="text-red-500 hover:text-red-700 mr-2">تسجيل الخروج</button>`;
+                checkUserRole(currentUserId);
+            } else {
+                currentUserId = null;
+                currentUserRole = null;
+                currentUserName = null;
+                document.getElementById('auth-status').innerHTML = `<span class="text-red-500">غير متصل</span>`;
+                showScreen('login-screen');
+                // بدء عملية المصادقة فوراً إذا لم يكن هناك مستخدم
+                authenticateUser();
+            }
+        });
+
+        // --- إدارة الأدوار ---
+
+        const USER_ROLES_COLLECTION = `artifacts/${appId}/public/data/user_roles`;
+
+        /** التحقق من دور المستخدم الحالي في Firestore */
+        async function checkUserRole(uid) {
+            if (!db) return;
+
+            try {
+                const userDocRef = doc(db, USER_ROLES_COLLECTION, uid);
+                const userDoc = await getDoc(userDocRef);
+
+                if (userDoc.exists()) {
+                    const data = userDoc.data();
+                    currentUserRole = data.role;
+                    currentUserName = data.name;
+                    navigateToDashboard();
+                } else {
+                    // إذا كان المستخدم جديداً، اعرض شاشة اختيار الدور
+                    showScreen('login-screen');
+                }
+            } catch (e) {
+                console.error("Error checking user role:", e);
+                showMessage("حدث خطأ أثناء التحقق من الدور.", 'error');
+                showScreen('login-screen');
+            }
+        }
+
+        /** تحديد الدور والانتقال إلى شاشة إعداد الاسم */
+        window.selectRole = (role) => {
+            currentUserRole = role;
+            document.getElementById('role-setup-title').textContent = `تأكيد دور: ${role === 'teacher' ? 'معلم' : 'طالب'}`;
+            showScreen('role-setup-screen');
+        }
+
+        /** تأكيد الدور والاسم وحفظهما في Firestore */
+        window.confirmRoleAndName = async () => {
+            const userName = document.getElementById('user-name-input').value.trim();
+            if (!userName) {
+                showMessage("الرجاء إدخال اسمك.", 'error');
+                return;
+            }
+
+            if (!currentUserId || !currentUserRole || !db) return;
+
+            try {
+                const userDocRef = doc(db, USER_ROLES_COLLECTION, currentUserId);
+                await setDoc(userDocRef, {
+                    role: currentUserRole,
+                    name: userName,
+                    createdAt: serverTimestamp()
+                });
+                currentUserName = userName;
+                navigateToDashboard();
+                showMessage("تم تسجيل الدخول بنجاح!", 'success');
+            } catch (e) {
+                console.error("Error setting user role and name:", e);
+                showMessage("فشل حفظ الدور والاسم.", 'error');
+            }
+        }
+
+        /** توجيه المستخدم إلى لوحة التحكم المناسبة */
+        function navigateToDashboard() {
+            if (!currentUserId || !currentUserRole) {
+                showScreen('login-screen');
+                return;
+            }
+
+            // تحديث بيانات المستخدم في واجهة الشريط العلوي
+            const nameElement = currentUserRole === 'teacher' ? document.getElementById('teacher-name') : document.getElementById('student-name');
+            const uidElement = currentUserRole === 'teacher' ? document.getElementById('teacher-uid') : document.getElementById('student-uid');
+
+            if (nameElement) nameElement.textContent = currentUserName || 'غير محدد';
+            if (uidElement) uidElement.textContent = currentUserId;
+
+            if (currentUserRole === 'teacher') {
+                showScreen('teacher-dashboard');
+                setupTeacherListeners();
+            } else {
+                showScreen('student-dashboard');
+                setupStudentListeners();
+            }
+        }
+
+        /** التعامل مع تسجيل الخروج */
+        window.handleSignOut = async () => {
+            if (!auth) return;
+            try {
+                await signOut(auth);
+                showMessage("تم تسجيل الخروج بنجاح.", 'info');
+            } catch (error) {
+                console.error("Error signing out:", error);
+                showMessage("فشل تسجيل الخروج.", 'error');
+            }
+        }
+
+        // --- وظائف لوحة تحكم المعلم (نشر البيانات) ---
+
+        const NEWS_COLLECTION = `artifacts/${appId}/public/data/news`;
+        const SCHEDULES_COLLECTION = `artifacts/${appId}/public/data/schedules`;
+        const GRADES_COLLECTION = `artifacts/${appId}/public/data/grades`;
+
+        /** نشر خبر جديد */
+        window.publishNews = async () => {
+            const title = document.getElementById('news-title').value.trim();
+            const content = document.getElementById('news-content').value.trim();
+
+            if (!title || !content) {
+                showMessage("الرجاء إدخال العنوان والمحتوى.", 'error');
+                return;
+            }
+
+            try {
+                await addDoc(collection(db, NEWS_COLLECTION), {
+                    title: title,
+                    content: content,
+                    publisher: currentUserName,
+                    timestamp: serverTimestamp()
+                });
+                showMessage("تم نشر الخبر بنجاح!", 'success');
+                document.getElementById('news-title').value = '';
+                document.getElementById('news-content').value = '';
+            } catch (e) {
+                console.error("Error publishing news:", e);
+                showMessage("فشل نشر الخبر.", 'error');
+            }
+        }
+
+        /** نشر جدول جديد */
+        window.publishSchedule = async () => {
+            const name = document.getElementById('schedule-name').value.trim();
+            const url = document.getElementById('schedule-url').value.trim();
+            const description = document.getElementById('schedule-description').value.trim();
+
+            if (!name) {
+                showMessage("الرجاء إدخال اسم الجدول.", 'error');
+                return;
+            }
+
+            try {
+                await addDoc(collection(db, SCHEDULES_COLLECTION), {
+                    name: name,
+                    url: url,
+                    description: description,
+                    publisher: currentUserName,
+                    timestamp: serverTimestamp()
+                });
+                showMessage("تم إضافة الجدول بنجاح!", 'success');
+                document.getElementById('schedule-name').value = '';
+                document.getElementById('schedule-url').value = '';
+                document.getElementById('schedule-description').value = '';
+            } catch (e) {
+                console.error("Error publishing schedule:", e);
+                showMessage("فشل إضافة الجدول.", 'error');
+            }
+        }
+
+        /** تسجيل درجة لطالب */
+        window.publishGrade = async () => {
+            const studentId = document.getElementById('grade-student-id').value.trim();
+            const subject = document.getElementById('grade-subject').value.trim();
+            const score = document.getElementById('grade-score').value.trim();
+            const term = document.getElementById('grade-term').value.trim();
+
+            if (!studentId || !subject || !score || !term) {
+                showMessage("الرجاء تعبئة جميع حقول الدرجة.", 'error');
+                return;
+            }
+
+            if (isNaN(parseInt(score))) {
+                showMessage("الدرجة يجب أن تكون رقماً.", 'error');
+                return;
+            }
+
+            try {
+                await addDoc(collection(db, GRADES_COLLECTION), {
+                    studentId: studentId, // هذا المعرّف يجب أن يطابق uid الطالب
+                    subject: subject,
+                    score: parseInt(score),
+                    term: term,
+                    teacher: currentUserName,
+                    timestamp: serverTimestamp()
+                });
+                showMessage("تم تسجيل الدرجة بنجاح!", 'success');
+                document.getElementById('grade-student-id').value = '';
+                document.getElementById('grade-subject').value = '';
+                document.getElementById('grade-score').value = '';
+                document.getElementById('grade-term').value = '';
+            } catch (e) {
+                console.error("Error publishing grade:", e);
+                showMessage("فشل تسجيل الدرجة.", 'error');
+            }
+        }
+
+        /** إعداد مستمعي البيانات لمعاينة المعلم */
+        function setupTeacherListeners() {
+            if (!db) return;
+            // الاستماع لآخر 5 أخبار
+            onSnapshot(query(collection(db, NEWS_COLLECTION), orderBy("timestamp", "desc")), (snapshot) => {
+                const listEl = document.getElementById('teacher-last-news');
+                listEl.innerHTML = '';
+                if (snapshot.empty) {
+                    listEl.innerHTML = '<p class="text-gray-400">لا توجد أخبار منشورة.</p>';
+                    return;
+                }
+                snapshot.docs.slice(0, 5).forEach(doc => {
+                    const data = doc.data();
+                    listEl.innerHTML += `<div class="p-2 bg-white rounded-lg border border-indigo-200">
+                        <p class="font-bold text-indigo-700">${data.title}</p>
+                        <p class="text-xs text-gray-500">نُشر بواسطة: ${data.publisher}</p>
+                    </div>`;
+                });
+            }, (error) => console.error("Error listening to teacher news:", error));
+
+            // الاستماع لآخر 5 جداول
+            onSnapshot(query(collection(db, SCHEDULES_COLLECTION), orderBy("timestamp", "desc")), (snapshot) => {
+                const listEl = document.getElementById('teacher-last-schedules');
+                listEl.innerHTML = '';
+                if (snapshot.empty) {
+                    listEl.innerHTML = '<p class="text-gray-400">لا توجد جداول منشورة.</p>';
+                    return;
+                }
+                snapshot.docs.slice(0, 5).forEach(doc => {
+                    const data = doc.data();
+                    listEl.innerHTML += `<div class="p-2 bg-white rounded-lg border border-yellow-200">
+                        <p class="font-bold text-yellow-700">${data.name}</p>
+                        <p class="text-xs text-gray-500">${data.description}</p>
+                    </div>`;
+                });
+            }, (error) => console.error("Error listening to teacher schedules:", error));
+
+            // الاستماع لآخر 5 درجات
+            onSnapshot(query(collection(db, GRADES_COLLECTION), orderBy("timestamp", "desc")), (snapshot) => {
+                const listEl = document.getElementById('teacher-last-grades');
+                listEl.innerHTML = '';
+                if (snapshot.empty) {
+                    listEl.innerHTML = '<p class="text-gray-400">لا توجد درجات مدخلة.</p>';
+                    return;
+                }
+                snapshot.docs.slice(0, 5).forEach(doc => {
+                    const data = doc.data();
+                    listEl.innerHTML += `<div class="p-2 bg-white rounded-lg border border-blue-200">
+                        <p class="font-bold text-blue-700">${data.score} (${data.subject})</p>
+                        <p class="text-xs text-gray-500">للطالب ID: ${data.studentId.substring(0, 8)}...</p>
+                    </div>`;
+                });
+            }, (error) => console.error("Error listening to teacher grades:", error));
+        }
+
+
+        // --- وظائف لوحة تحكم الطالب (عرض البيانات) ---
+
+        /** إعداد مستمعي البيانات للطالب */
+        function setupStudentListeners() {
+            if (!db || !currentUserId) return;
+
+            // 1. الاستماع للأخبار العامة
+            onSnapshot(query(collection(db, NEWS_COLLECTION), orderBy("timestamp", "desc")), (snapshot) => {
+                const listEl = document.getElementById('student-news-list');
+                listEl.innerHTML = '';
+                if (snapshot.empty) {
+                    listEl.innerHTML = '<p class="text-gray-500">لا توجد أخبار أو إعلانات حالياً.</p>';
+                    return;
+                }
+                snapshot.docs.forEach(doc => {
+                    const data = doc.data();
+                    const date = data.timestamp ? new Date(data.timestamp.seconds * 1000).toLocaleDateString('ar-EG') : 'الآن';
+                    listEl.innerHTML += `<div class="bg-white p-4 rounded-lg shadow-sm border border-red-200">
+                        <h4 class="text-lg font-bold text-red-600 mb-1">${data.title}</h4>
+                        <p class="text-gray-700 mb-2">${data.content}</p>
+                        <p class="text-xs text-gray-500">نُشر في: ${date} بواسطة ${data.publisher}</p>
+                    </div>`;
+                });
+            }, (error) => console.error("Error listening to student news:", error));
+
+            // 2. الاستماع للجداول العامة
+            onSnapshot(query(collection(db, SCHEDULES_COLLECTION), orderBy("timestamp", "desc")), (snapshot) => {
+                const listEl = document.getElementById('student-schedules-list');
+                listEl.innerHTML = '';
+                if (snapshot.empty) {
+                    listEl.innerHTML = '<p class="text-gray-500">لا توجد جداول منشورة حالياً.</p>';
+                    return;
+                }
+                snapshot.docs.forEach(doc => {
+                    const data = doc.data();
+                    listEl.innerHTML += `<div class="bg-white p-4 rounded-lg shadow-sm border border-yellow-200">
+                        <h4 class="text-lg font-bold text-yellow-600 mb-1">${data.name}</h4>
+                        <p class="text-gray-700 mb-2">${data.description}</p>
+                        ${data.url ? `<a href="${data.url}" target="_blank" class="text-indigo-500 hover:text-indigo-700 text-sm font-semibold block mt-1">عرض الملف</a>` : '<p class="text-xs text-gray-400">لا يوجد رابط مرفق.</p>'}
+                    </div>`;
+                });
+            }, (error) => console.error("Error listening to student schedules:", error));
+
+            // 3. الاستماع للدرجات الخاصة بالطالب فقط
+            // يجب أن يكون studentId في GradesCollection يطابق currentUserId
+            const gradesQuery = query(collection(db, GRADES_COLLECTION), where("studentId", "==", currentUserId));
+
+            onSnapshot(gradesQuery, (snapshot) => {
+                const listEl = document.getElementById('student-grades-list');
+                listEl.innerHTML = '';
+                if (snapshot.empty) {
+                    listEl.innerHTML = '<p class="text-gray-500">لم يتم تسجيل أي درجات لك بعد.</p>';
+                    return;
+                }
+
+                // تجميع الدرجات حسب المادة والفصل لسهولة العرض
+                const gradesBySubject = {};
+                snapshot.docs.forEach(doc => {
+                    const data = doc.data();
+                    if (!gradesBySubject[data.subject]) {
+                        gradesBySubject[data.subject] = [];
+                    }
+                    gradesBySubject[data.subject].push(data);
+                });
+
+                for (const subject in gradesBySubject) {
+                    let subjectHtml = `<div class="bg-white p-4 rounded-xl shadow-md border border-blue-400 mb-4">
+                        <h4 class="text-xl font-extrabold text-blue-700 mb-3 border-b pb-1">${subject}</h4>
+                        <ul class="space-y-2">`;
+
+                    gradesBySubject[subject].forEach(grade => {
+                        const date = grade.timestamp ? new Date(grade.timestamp.seconds * 1000).toLocaleDateString('ar-EG') : '---';
+                        subjectHtml += `<li class="flex justify-between items-center text-gray-700 p-2 bg-blue-50 rounded-lg">
+                            <span class="font-medium">${grade.term}</span>
+                            <span class="text-lg font-bold text-blue-600">${grade.score} / 100</span>
+                        </li>`;
+                    });
+
+                    subjectHtml += `</ul></div>`;
+                    listEl.innerHTML += subjectHtml;
+                }
+            }, (error) => console.error("Error listening to student grades:", error));
+        }
+
+        // --- بدء التطبيق ---
+        document.addEventListener('DOMContentLoaded', () => {
+            if (auth) {
+                // onAuthStateChanged سيقوم بالبدء والتحقق من الدور
+            } else {
+                showScreen('login-screen');
+            }
+        });
+    </script>
+</body>
+</html>
+
