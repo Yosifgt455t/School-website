@@ -10,8 +10,7 @@
         body { font-family: 'Inter', sans-serif; background-color: #f0f4f8; }
         .dashboard-container { min-height: calc(100vh - 80px); }
         .card-shadow { box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05), 0 3px 6px rgba(0, 0, 0, 0.03); }
-        .data-viewer { max-height: 400px; overflow-y: auto; }
-        /* أنماط خاصة بالجداول */
+        .data-viewer { max-height: 400px; overflow-y: auto; scrollbar-width: thin; }
         .data-table th, .data-table td { padding: 12px; text-align: right; }
     </style>
 </head>
@@ -20,7 +19,8 @@
     <div id="app" class="p-4 sm:p-8">
         <header class="text-center mb-10">
             <h1 class="text-3xl sm:text-4xl font-extrabold text-blue-700 tracking-tight">بوابة المدرسة الذكية</h1>
-            <p id="headerStatus" class="text-md text-gray-500 mt-2">جاري التهيئة...</p>
+            <!-- سيتم تحديث هذه الحالة في كل خطوة من التهيئة -->
+            <p id="headerStatus" class="text-md text-gray-500 mt-2">جاري التهيئة...</p> 
         </header>
 
         <main class="max-w-4xl mx-auto dashboard-container">
@@ -35,6 +35,384 @@
                 <div class="bg-white p-6 sm:p-8 rounded-xl card-shadow border-t-4 border-blue-500">
                     <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">تسجيل الدخول بالكود السري</h2>
                     
+                    <label for="loginCode" class="block text-sm font-medium text-gray-700 mb-2">أدخل كود الدخول:</label>
+                    <input type="password" id="loginCode" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 mb-4 text-left" placeholder="الكود السري" />
+                    
+                    <button onclick="handleLogin()" id="loginButton" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition duration-200 disabled:opacity-50 school-button" disabled>
+                        تسجيل الدخول
+                    </button>
+                    
+                    <p class="text-center text-gray-500 text-sm mt-4">
+                        (الكود الافتراضي للمعلم: **teacher123** | للطالب: **student456**)
+                    </p>
+                </div>
+            </div>
+
+            <!-- لوحة تحكم المعلمين -->
+            <div id="teacherView" class="view hidden">
+                <div class="flex justify-between items-center mb-6 border-b pb-4">
+                    <h2 class="text-3xl font-bold text-green-700">لوحة تحكم المعلم</h2>
+                    <button onclick="logout()" class="text-red-500 hover:text-red-700 font-medium">تسجيل الخروج</button>
+                </div>
+                
+                <!-- نشر الجدول -->
+                <div class="bg-white p-6 rounded-xl card-shadow mb-8">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4 border-b pb-2">نشر/تحديث جدول الحصص</h3>
+                    <textarea id="scheduleInput" rows="5" class="w-full p-3 border border-gray-300 rounded-lg resize-none mb-3 text-left" placeholder="أدخل جدول الحصص بصيغة JSON (مثال: [{ 'اليوم': 'الأحد', 'المادة': 'رياضيات' }])"></textarea>
+                    <button onclick="publishSchedule()" class="w-full bg-green-500 text-white font-bold py-3 rounded-lg hover:bg-green-600 transition disabled:opacity-50">
+                        نشر وتحديث الجدول
+                    </button>
+                </div>
+                
+                <!-- نشر الدرجات -->
+                <div class="bg-white p-6 rounded-xl card-shadow">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4 border-b pb-2">نشر/تحديث درجات الطلاب</h3>
+                    <textarea id="gradesInput" rows="5" class="w-full p-3 border border-gray-300 rounded-lg resize-none mb-3 text-left" placeholder="أدخل الدرجات بصيغة JSON (مثال: [{ 'اسم الطالب': 'علي', 'الرياضيات': 95 }])"></textarea>
+                    <button onclick="publishGrades()" class="w-full bg-green-500 text-white font-bold py-3 rounded-lg hover:bg-green-600 transition disabled:opacity-50">
+                        نشر وتحديث الدرجات
+                    </button>
+                </div>
+            </div>
+
+            <!-- صفحة الطلاب -->
+            <div id="studentView" class="view hidden">
+                <div class="flex justify-between items-center mb-6 border-b pb-4">
+                    <h2 class="text-3xl font-bold text-blue-700">بوابة الطالب</h2>
+                    <button onclick="logout()" class="text-red-500 hover:text-red-700 font-medium">تسجيل الخروج</button>
+                </div>
+                
+                <!-- عرض الجدول -->
+                <div class="bg-white p-6 rounded-xl card-shadow mb-8">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4 border-b pb-2">جدول الحصص الأسبوعي</h3>
+                    <div id="studentSchedule" class="data-viewer bg-gray-50 p-4 rounded-lg">
+                        <p class="text-center text-gray-500">جاري تحميل الجدول...</p>
+                    </div>
+                </div>
+                
+                <!-- عرض الدرجات -->
+                <div class="bg-white p-6 rounded-xl card-shadow">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4 border-b pb-2">سجل الدرجات</h3>
+                    <div id="studentGrades" class="data-viewer bg-gray-50 p-4 rounded-lg">
+                        <p class="text-center text-gray-500">جاري تحميل الدرجات...</p>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <footer class="text-center text-gray-500 mt-10 text-xs">
+            <p>معرف الجلسة (UID): <span id="currentUserId" class="font-mono break-all">جاري التحميل...</span></p>
+        </footer>
+    </div>
+
+    <script type="module">
+        // #####################################################################
+        // # 1. إعدادات Firebase والمتغيرات العامة
+        // #####################################################################
+        
+        // المتغيرات العامة الموفرة من البيئة
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-school-app';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // استيراد وظائف Firebase المطلوبة
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, getDocs, query, where, onSnapshot, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // تهيئة خدمات Firebase الأساسية مباشرة في نطاق الموديل
+        const appInstance = initializeApp(firebaseConfig);
+        const db = getFirestore(appInstance);
+        const auth = getAuth(appInstance);
+
+        // المتغيرات العامة للحالة
+        let userId = null;
+        let currentUserRole = null;
+
+        // مسارات Firestore
+        const AUTH_CODES_PATH = `/artifacts/${appId}/public/data/auth_codes`;
+        const SCHOOL_DATA_PATH = `/artifacts/${appId}/public/data/school_data`;
+        
+        // تعريف مراجع المستندات باستخدام db المهيأ
+        const SCHEDULE_DOC_REF = doc(db, SCHOOL_DATA_PATH, 'schedule');
+        const GRADES_DOC_REF = doc(db, SCHOOL_DATA_PATH, 'grades');
+
+        // #####################################################################
+        // # 2. وظائف واجهة المستخدم (UI) والمساعدة
+        // #####################################################################
+
+        /**
+         * تبديل عرض الواجهة بين الصفحات.
+         */
+        function switchPage(viewId) {
+            document.querySelectorAll('.view').forEach(view => {
+                view.classList.add('hidden');
+            });
+            document.getElementById(viewId).classList.remove('hidden');
+        }
+
+        /**
+         * عرض رسالة للمستخدم (خطأ أو نجاح).
+         */
+        function showFeedback(message, type = 'error') {
+            const container = document.getElementById('feedbackContainer');
+            const msgElement = document.getElementById('feedbackMessage');
+
+            msgElement.textContent = message;
+            container.classList.remove('hidden', 'bg-red-100', 'text-red-700', 'bg-green-100', 'text-green-700');
+            
+            if (type === 'success') {
+                container.classList.add('bg-green-100', 'text-green-700');
+            } else {
+                container.classList.add('bg-red-100', 'text-red-700');
+            }
+
+            // إخفاء الرسالة بعد 5 ثوانٍ
+            setTimeout(() => container.classList.add('hidden'), 5000);
+        }
+
+        /**
+         * تمكين / تعطيل أزرار تسجيل الدخول
+         */
+        function setLoginButtonState(enabled) {
+            document.getElementById('loginButton').disabled = !enabled;
+        }
+
+        // #####################################################################
+        // # 3. وظائف المصادقة والتحويل
+        // #####################################################################
+
+        /**
+         * التعامل مع عملية تسجيل الدخول بالكود السري.
+         */
+        window.handleLogin = async function() {
+            const loginCode = document.getElementById('loginCode').value.trim();
+            if (!loginCode) {
+                showFeedback("الرجاء إدخال الكود السري.");
+                return;
+            }
+
+            setLoginButtonState(false);
+            showFeedback("جاري التحقق من الكود...", 'success');
+            
+            try {
+                // 1. البحث عن الكود في Firestore
+                const codesRef = collection(db, AUTH_CODES_PATH);
+                const q = query(codesRef, where("code", "==", loginCode));
+                const snapshot = await getDocs(q);
+
+                if (snapshot.empty) {
+                    showFeedback("الكود غير صحيح أو غير موجود.");
+                } else {
+                    // 2. تعيين الدور والتوجيه
+                    const userData = snapshot.docs[0].data();
+                    currentUserRole = userData.role;
+                    document.getElementById('headerStatus').textContent = `مرحباً بك، دورك: ${currentUserRole === 'teacher' ? 'معلم' : 'طالب'}`;
+                    
+                    if (currentUserRole === 'teacher') {
+                        switchPage('teacherView');
+                        await loadTeacherDataForEditing();
+                    } else if (currentUserRole === 'student') {
+                        switchPage('studentView');
+                        startStudentDataListeners();
+                    } else {
+                        showFeedback("الدور غير معرّف. الرجاء الاتصال بالإدارة.");
+                        currentUserRole = null; 
+                        switchPage('loginView'); // العودة لصفحة الدخول
+                    }
+                    document.getElementById('loginCode').value = ''; // مسح الكود
+                }
+            } catch (e) {
+                console.error("خطأ في تسجيل الدخول بالكود:", e);
+                showFeedback(`فشل تسجيل الدخول: ${e.message}`);
+            } finally {
+                setLoginButtonState(true);
+            }
+        }
+
+        /**
+         * وظيفة تسجيل الخروج.
+         */
+        window.logout = async function() {
+            try {
+                // ليس هناك حاجة لتسجيل الخروج من Firebase نفسها لأننا نستخدم المصادقة بالكود السري كآلية UI فقط
+                currentUserRole = null;
+                switchPage('loginView');
+                document.getElementById('headerStatus').textContent = "الرجاء تسجيل الدخول";
+                document.getElementById('currentUserId').textContent = userId || "غير متاح";
+                showFeedback("تم تسجيل الخروج بنجاح.", 'success');
+            } catch (e) {
+                console.error("خطأ في تسجيل الخروج:", e);
+                showFeedback(`فشل تسجيل الخروج: ${e.message}`);
+            }
+        }
+
+        // #####################################################################
+        // # 4. وظائف لوحة تحكم المعلم (Teacher)
+        // #####################################################################
+        
+        // [وظائف loadTeacherDataForEditing، publishSchedule، publishGrades كما هي]
+        async function loadTeacherDataForEditing() {
+            try {
+                const scheduleSnap = await getDocs(query(collection(db, SCHOOL_DATA_PATH), where("__name__", "==", "schedule")));
+                if (!scheduleSnap.empty) {
+                    const data = scheduleSnap.docs[0].data();
+                    document.getElementById('scheduleInput').value = data.data || '';
+                }
+
+                const gradesSnap = await getDocs(query(collection(db, SCHOOL_DATA_PATH), where("__name__", "==", "grades")));
+                if (!gradesSnap.empty) {
+                    const data = gradesSnap.docs[0].data();
+                    document.getElementById('gradesInput').value = data.data || '';
+                }
+            } catch (e) {
+                console.error("خطأ في تحميل بيانات التحرير:", e);
+                showFeedback("فشل في تحميل البيانات الحالية للتعديل.");
+            }
+        }
+
+        window.publishSchedule = async function() {
+            const inputElement = document.getElementById('scheduleInput');
+            const rawData = inputElement.value.trim();
+            if (!rawData) { showFeedback("الرجاء إدخال بيانات الجدول."); return; }
+            
+            try {
+                JSON.parse(rawData); 
+                await setDoc(SCHEDULE_DOC_REF, {
+                    data: rawData,
+                    updatedBy: userId,
+                    updatedAt: Date.now()
+                });
+                showFeedback("تم نشر الجدول بنجاح!", 'success');
+            } catch (e) {
+                console.error("خطأ في نشر الجدول:", e);
+                showFeedback(`خطأ: تأكد من أن البيانات المدخلة بصيغة JSON صحيحة. ${e.message}`);
+            }
+        }
+
+        window.publishGrades = async function() {
+            const inputElement = document.getElementById('gradesInput');
+            const rawData = inputElement.value.trim();
+            if (!rawData) { showFeedback("الرجاء إدخال بيانات الدرجات."); return; }
+
+            try {
+                JSON.parse(rawData);
+                await setDoc(GRADES_DOC_REF, {
+                    data: rawData,
+                    updatedBy: userId,
+                    updatedAt: Date.now()
+                });
+                showFeedback("تم نشر الدرجات بنجاح!", 'success');
+            } catch (e) {
+                console.error("خطأ في نشر الدرجات:", e);
+                showFeedback(`خطأ: تأكد من أن البيانات المدخلة بصيغة JSON صحيحة. ${e.message}`);
+            }
+        }
+
+
+        // #####################################################################
+        // # 5. وظائف صفحة الطلاب (Student)
+        // #####################################################################
+
+        // [وظائف startStudentDataListeners و renderTable كما هي]
+        function startStudentDataListeners() {
+            if (currentUserRole !== 'student' || !db) return;
+
+            onSnapshot(SCHEDULE_DOC_REF, (docSnap) => {
+                if (docSnap.exists() && docSnap.data().data) {
+                    const rawData = docSnap.data().data;
+                    try {
+                        const schedule = JSON.parse(rawData);
+                        renderTable('studentSchedule', schedule);
+                    } catch (e) {
+                        console.error("خطأ في تحليل بيانات الجدول:", e);
+                        document.getElementById('studentSchedule').innerHTML = '<p class="text-red-500">فشل في عرض بيانات الجدول. يرجى إبلاغ المعلم.</p>';
+                    }
+                } else {
+                    document.getElementById('studentSchedule').innerHTML = '<p class="text-center text-gray-500">لم يتم نشر الجدول بعد.</p>';
+                }
+            });
+
+            onSnapshot(GRADES_DOC_REF, (docSnap) => {
+                if (docSnap.exists() && docSnap.data().data) {
+                    const rawData = docSnap.data().data;
+                    try {
+                        const grades = JSON.parse(rawData);
+                        renderTable('studentGrades', grades);
+                    } catch (e) {
+                        console.error("خطأ في تحليل بيانات الدرجات:", e);
+                        document.getElementById('studentGrades').innerHTML = '<p class="text-red-500">فشل في عرض بيانات الدرجات. يرجى إبلاغ المعلم.</p>';
+                    }
+                } else {
+                    document.getElementById('studentGrades').innerHTML = '<p class="text-center text-gray-500">لم يتم نشر الدرجات بعد.</p>';
+                }
+            });
+        }
+
+        function renderTable(elementId, data) {
+            const container = document.getElementById(elementId);
+            container.innerHTML = '';
+
+            if (!Array.isArray(data) || data.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-500">لا توجد بيانات متاحة للعرض.</p>';
+                return;
+            }
+
+            const headers = Object.keys(data[0]);
+            
+            let html = '<table class="w-full data-table border-collapse">';
+            
+            html += '<thead><tr class="bg-blue-100 text-blue-800">';
+            headers.forEach(header => {
+                html += `<th class="border border-blue-200 font-semibold">${header}</th>`;
+            });
+            html += '</tr></thead>';
+
+            html += '<tbody>';
+            data.forEach((row, index) => {
+                const bgColor = index % 2 === 0 ? 'bg-white' : 'bg-gray-50';
+                html += `<tr class="${bgColor} border-b border-gray-200">`;
+                headers.forEach(header => {
+                    html += `<td class="border border-gray-200">${row[header] !== undefined ? row[header] : ''}</td>`;
+                });
+                html += '</tr>';
+            });
+            html += '</tbody></table>';
+            
+            container.innerHTML = html;
+        }
+
+        // #####################################################################
+        // # 6. التهيئة والبدء (Refactored)
+        // #####################################################################
+
+        /**
+         * التأكد من وجود أكواد المعلم والطالب في Firestore.
+         */
+        async function ensureInitialCodesExist() {
+            const codesRef = collection(db, AUTH_CODES_PATH);
+            const teacherDoc = doc(codesRef, 'teacher_default');
+            const studentDoc = doc(codesRef, 'student_default');
+
+            // إعداد الأكواد الافتراضية إذا لم تكن موجودة
+            await setDoc(teacherDoc, { code: "teacher123", role: "teacher", name: "المعلم الافتراضي" }, { merge: true });
+            await setDoc(studentDoc, { code: "student456", role: "student", name: "الطالب الافتراضي" }, { merge: true });
+        }
+
+
+        /**
+         * تهيئة Firebase، المصادقة، وتجهيز النظام.
+         */
+        async function initializeAppAndSetup() {
+            setLogLevel('debug');
+            document.getElementById('headerStatus').textContent = "1. تم إعداد التهيئة الأساسية لـ Firebase...";
+
+            try {
+                // 2. المصادقة وتحديد userId
+                // نستخدم Promise و onAuthStateChanged لضمان أن المصادقة قد اكتملت قبل المتابعة.
+                await new Promise(async (resolve, reject) => {
+                    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+                     
                     <label for="loginCode" class="block text-sm font-medium text-gray-700 mb-2">أدخل كود الدخول:</label>
                     <input type="password" id="loginCode" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 mb-4 text-left" placeholder="الكود السري" />
                     
@@ -906,5 +1284,6 @@
     </script>
 </body>
 </html>
+
 
 
